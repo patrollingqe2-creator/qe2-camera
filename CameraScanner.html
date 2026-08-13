@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>QE2 Camera Scanner</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #101820;
+      color: white;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .camera {
+      background: #000;
+      border-radius: 15px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+      min-height: 300px;
+      object-fit: cover;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #c59a55;
+      color: #101820;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #17232d;
+      border-radius: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>QE2 QR Scanner</h1>
+
+  <div class="camera">
+    <video id="video"
+           autoplay
+           muted
+           playsinline></video>
+  </div>
+
+  <button id="start">
+    ALLOW CAMERA ACCESS
+  </button>
+
+  <div id="result">
+    Waiting for camera...
+  </div>
+
+</div>
+
+<script>
+
+let stream = null;
+let scanning = false;
+
+const video = document.getElementById("video");
+const result = document.getElementById("result");
+const start = document.getElementById("start");
+
+start.onclick = async function () {
+
+  try {
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: {
+          ideal: "environment"
+        }
+      },
+      audio: false
+    });
+
+    video.srcObject = stream;
+
+    scanning = true;
+
+    result.textContent =
+      "Camera active — point at a QE2 QR code.";
+
+    scan();
+
+  } catch (error) {
+
+    console.error(error);
+
+    result.textContent =
+      "Camera permission denied: " +
+      error.message;
+  }
+
+};
+
+
+function scan() {
+
+  if (!scanning) return;
+
+  if (
+    video.readyState >= 2 &&
+    video.videoWidth > 0
+  ) {
+
+    const canvas =
+      document.createElement("canvas");
+
+    canvas.width =
+      video.videoWidth;
+
+    canvas.height =
+      video.videoHeight;
+
+    const ctx =
+      canvas.getContext("2d", {
+        willReadFrequently: true
+      });
+
+    ctx.drawImage(
+      video,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    const image =
+      ctx.getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+    const code =
+      jsQR(
+        image.data,
+        image.width,
+        image.height
+      );
+
+    if (code) {
+
+      const value =
+        code.data.trim();
+
+      result.textContent =
+        "QR detected: " + value;
+
+      console.log(
+        "QR RESULT:",
+        value
+      );
+
+      // Send result to parent window
+      if (window.opener) {
+
+        window.opener.postMessage(
+          {
+            type: "QE2_QR_RESULT",
+            value: value
+          },
+          "*"
+        );
+
+      }
+
+      scanning = false;
+
+    }
+
+  }
+
+  requestAnimationFrame(scan);
+}
+
+</script>
+
+</body>
+</html>
