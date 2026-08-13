@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>QE2 Camera Scanner</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101820;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      padding: 20px;
+    }
+
+    .container {
+      width: min(900px, 100%);
+      background: #182632;
+      border: 1px solid #344858;
+      border-radius: 16px;
+      padding: 30px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    p {
+      color: #b8c8d8;
+    }
+
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 15px 24px;
+      background: #d3a04a;
+      color: #111;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 10px;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    #camera {
+      display: none;
+      width: 100%;
+      max-width: 700px;
+      margin: 25px auto 0;
+      border-radius: 12px;
+      background: #000;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-weight: bold;
+    }
+
+    .success {
+      color: #39d98a;
+    }
+
+    .error {
+      color: #ff7070;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>QUEEN ELIZABETH 2</h1>
+
+    <p>
+      Accommodation T-Card Management System
+    </p>
+
+    <h2>Camera Scanner Test</h2>
+
+    <p>
+      This page is running on GitHub Pages HTTPS.
+    </p>
+
+    <button onclick="startCamera()">
+      ALLOW CAMERA ACCESS
+    </button>
+
+    <button onclick="stopCamera()">
+      STOP CAMERA
+    </button>
+
+    <div id="status">
+      Camera is currently off.
+    </div>
+
+    <video
+      id="camera"
+      autoplay
+      playsinline
+      muted>
+    </video>
+
+  </div>
+
+  <script>
+
+    let cameraStream = null;
+
+    async function startCamera() {
+
+      const status = document.getElementById("status");
+      const video = document.getElementById("camera");
+
+      status.className = "";
+      status.textContent = "Requesting camera permission...";
+
+      try {
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+          throw new Error(
+            "Camera API is not available in this browser."
+          );
+        }
+
+        cameraStream =
+          await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: {
+                ideal: "environment"
+              }
+            },
+            audio: false
+          });
+
+        video.srcObject = cameraStream;
+
+        video.style.display = "block";
+
+        await video.play();
+
+        status.className = "success";
+
+        status.textContent =
+          "✓ CAMERA ACCESS GRANTED — CAMERA IS WORKING";
+
+      } catch (error) {
+
+        console.error("Camera error:", error);
+
+        status.className = "error";
+
+        status.textContent =
+          "Camera error: " +
+          error.name +
+          " — " +
+          error.message;
+
+      }
+    }
+
+
+    function stopCamera() {
+
+      const video = document.getElementById("camera");
+      const status = document.getElementById("status");
+
+      if (cameraStream) {
+
+        cameraStream
+          .getTracks()
+          .forEach(track => track.stop());
+
+        cameraStream = null;
+      }
+
+      video.srcObject = null;
+      video.style.display = "none";
+
+      status.className = "";
+
+      status.textContent =
+        "Camera is currently off.";
+    }
+
+  </script>
+
+</body>
+</html>
